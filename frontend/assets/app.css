@@ -313,6 +313,65 @@ table.sb-table {
   display: none !important;
 }
 
+.sb-beat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.sb-beat-green {
+  background: #e4f0e8;
+  border-color: #9bc4a8;
+  color: #1e5631;
+}
+
+.sb-beat-amber {
+  background: #fce8d4;
+  border-color: #e0b07e;
+  color: #8a4b12;
+}
+
+.sb-beat-red {
+  background: #fde8e4;
+  border-color: #e8a99a;
+  color: #8a2f1c;
+}
+
+.sb-write-light {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--sb-border);
+}
+
+.sb-write-green {
+  background: #e4f0e8;
+  border-color: #9bc4a8;
+  color: #1e5631;
+}
+
+.sb-write-amber {
+  background: #fce8d4;
+  border-color: #e0b07e;
+  color: #8a4b12;
+}
+
+.sb-write-red {
+  background: #fde8e4;
+  border-color: #e8a99a;
+  color: #8a2f1c;
+}
+
+
 .sb-footnote {
   font-size: 0.8rem;
   color: var(--sb-muted);

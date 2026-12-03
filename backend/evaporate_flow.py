@@ -104,7 +104,8 @@ class EvaporateReadingFlow(StoreBindingMixin):
         stub = get_refract_stub()
         live = stub.read_live_brix(allow_cache=False)
         if not live.get("ok"):
-            raise PolicyViolation("REFRACT_OFF", live.get("reason", "折光仪读数失败"))
+            code = "REFRACT_FROST" if live.get("source") == "frost_forbidden" else "REFRACT_OFF"
+            raise PolicyViolation(code, live.get("reason", "折光仪读数失败"))
         brix = float(live["brix"])
         humidity_pct = None
         humidity_source = "none"
@@ -118,25 +119,36 @@ class EvaporateReadingFlow(StoreBindingMixin):
         self.policy.evap_brix_range(brix)
         self.policy.link_tide_to_evap(tide_ledger_id, pool_code)
         sampled = self.store.now_iso()
-        rid = self.store.execute(
-            """
-            INSERT INTO sb_evap_reading(
-                pool_code, sampled_at, brix_value, surface_temp_c, humidity_pct,
-                refract_source, operator_name, tide_ledger_id, humidity_source
-            ) VALUES (?,?,?,?,?,?,?,?,?)
-            """,
-            (
-                pool_code.strip().upper(),
-                sampled,
-                brix,
-                surface_temp_c,
-                humidity_pct,
-                "refract_live",
-                actor.display_name,
-                tide_ledger_id,
-                humidity_source,
-            ),
-        )
+        # 甲写法：正式盐度落库与折光空桩存活态在同一事务内核验；
+        # 读数取回后掉线 / 结霜 / 纪元更替，均整单失败且正式盐度行零增。
+        with self.store.transaction() as conn:
+            guard = stub.live_guard()
+            if not guard["live"] or guard["probe_token"] != live.get("probe_token"):
+                code = "REFRACT_FROST" if guard["frosted"] else "REFRACT_OFF"
+                raise PolicyViolation(
+                    code,
+                    guard["reason"] or "折光空桩存活态核验未通过",
+                )
+            cur = conn.execute(
+                """
+                INSERT INTO sb_evap_reading(
+                    pool_code, sampled_at, brix_value, surface_temp_c, humidity_pct,
+                    refract_source, operator_name, tide_ledger_id, humidity_source
+                ) VALUES (?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    pool_code.strip().upper(),
+                    sampled,
+                    brix,
+                    surface_temp_c,
+                    humidity_pct,
+                    "refract_live",
+                    actor.display_name,
+                    tide_ledger_id,
+                    humidity_source,
+                ),
+            )
+            rid = int(cur.lastrowid)
         self.store.audit(
             "evap_refract_live",
             "evap_reading",

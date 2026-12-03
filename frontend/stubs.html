@@ -14,6 +14,10 @@
       <div class="sb-split">
         <section class="sb-card">
           <h3>折光盐度计</h3>
+          <p class="sb-footnote" style="margin-top:0">
+            <span id="sb-refract-heartbeat" class="sb-beat sb-beat-red" data-beat="red">心跳 ●</span>
+            <span id="sb-refract-frost" class="sb-badge sb-badge-warn sb-hidden">结霜：待铲霜复测</span>
+          </p>
           <pre id="sb-refract-status" style="font-size:12px;overflow:auto"></pre>
         </section>
         <section class="sb-card">
@@ -24,6 +28,7 @@
       <div id="sb-stub-actions" class="sb-form sb-hidden" style="margin-top:1rem;max-width:640px">
         <div class="sb-field"><label>折光线束编号</label><input id="sb-cable-id" value="RFX-CBL-88421" /></div>
         <button type="button" class="sb-btn" id="sb-refract-connect">接通折光仪</button>
+        <button type="button" class="sb-btn sb-btn-danger" id="sb-refract-defrost">铲霜复测</button>
         <hr style="border:none;border-top:1px solid var(--sb-border);margin:1rem 0" />
         <div class="sb-field"><label>湿度传感器序列号</label><input id="sb-sensor-sn" value="HUM-BEACH-220871" /></div>
         <button type="button" class="sb-btn" id="sb-humidity-pair">配对湿度仪</button>

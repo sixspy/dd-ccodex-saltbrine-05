@@ -235,9 +235,53 @@
     }
   }
 
+  const BEAT_CLASS = {
+    green: "sb-beat-green",
+    amber: "sb-beat-amber",
+    red: "sb-beat-red",
+  };
+
+  function paintBeat(el, color) {
+    if (!el) return;
+    const c = BEAT_CLASS[color] ? color : "red";
+    el.classList.remove("sb-beat-green", "sb-beat-amber", "sb-beat-red");
+    el.classList.add(BEAT_CLASS[c]);
+    el.setAttribute("data-beat", c);
+  }
+
+  function paintWriteLight(el, color, text) {
+    if (!el) return;
+    const c = BEAT_CLASS[color] ? color : "red";
+    el.classList.remove("sb-write-green", "sb-write-amber", "sb-write-red");
+    el.classList.add("sb-write-" + c);
+    el.setAttribute("data-beat", c);
+    const dot = el.querySelector(".sb-beat");
+    if (dot) paintBeat(dot, c);
+    const label = el.querySelector("[id$='-write-text']");
+    if (label && text) label.textContent = text;
+  }
+
+  const WRITE_LIGHT_TEXT = {
+    green: "折光写口：桩心跳正常，可折光采盐",
+    amber: "折光写口：桩待铲霜/待复测，暂缓折光采盐",
+    red: "折光写口：断桩，禁止折光采盐",
+  };
+
+  async function refreshWriteLight() {
+    const el = document.getElementById("sb-evap-write-light");
+    if (!el) return;
+    try {
+      const st = await api("/api/stubs/refract/status");
+      paintWriteLight(el, st.beat_color, WRITE_LIGHT_TEXT[st.beat_color] || WRITE_LIGHT_TEXT.red);
+    } catch (_e) {
+      paintWriteLight(el, "red", WRITE_LIGHT_TEXT.red);
+    }
+  }
+
   async function pageEvaporate() {
     requireAuth();
     mountTopbar("evaporate");
+    await refreshWriteLight();
     const list = await api("/api/evap/readings");
     renderTable("sb-evap-tbody", list.items, [
       { key: "pool_code" },
@@ -449,6 +493,25 @@
       const h = await api("/api/stubs/humidity/status");
       document.getElementById("sb-refract-status").textContent = JSON.stringify(r, null, 2);
       document.getElementById("sb-humidity-status").textContent = JSON.stringify(h, null, 2);
+      const beat = document.getElementById("sb-refract-heartbeat");
+      if (beat) {
+        paintBeat(beat, r.beat_color);
+        beat.textContent =
+          "心跳 ● " +
+          (r.heartbeat || 0) +
+          " · " +
+          ({ green: "正常可写", amber: "待复测", red: "断桩" }[r.beat_color] || "断桩");
+      }
+      const frost = document.getElementById("sb-refract-frost");
+      if (frost) {
+        if (r.frosted) {
+          frost.classList.remove("sb-hidden");
+          frost.textContent = "结霜：" + (r.frost_reason || "板缘结霜") + "，须铲霜复测";
+        } else {
+          frost.classList.add("sb-hidden");
+        }
+      }
+      return r;
     }
     await refresh();
     const user = getUser();
@@ -460,6 +523,18 @@
       await api("/api/stubs/refract/connect", { method: "POST", body: { cable_id: cable } });
       await refresh();
     });
+    const defrost = document.getElementById("sb-refract-defrost");
+    if (defrost) {
+      defrost.addEventListener("click", async function () {
+        try {
+          await api("/api/stubs/refract/defrost", { method: "POST", body: {} });
+          showAlert("sb-refract-frost", "铲霜复测通过，写口已恢复", false);
+        } catch (err) {
+          showAlert("sb-refract-frost", err.message || "铲霜复测失败", true);
+        }
+        await refresh();
+      });
+    }
     document.getElementById("sb-humidity-pair").addEventListener("click", async function () {
       const sn = document.getElementById("sb-sensor-sn").value;
       await api("/api/stubs/humidity/pair", { method: "POST", body: { sensor_sn: sn } });

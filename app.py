@@ -126,6 +126,10 @@ class RefractConnectBody(BaseModel):
     cable_id: str
 
 
+class RefractFrostBody(BaseModel):
+    reason: str = ""
+
+
 class HumidityPairBody(BaseModel):
     sensor_sn: str
 
@@ -362,6 +366,22 @@ def refract_connect(body: RefractConnectBody, _: SessionTicket = Depends(require
 def refract_disconnect(_: SessionTicket = Depends(require_writer)):
     get_refract_stub().disconnect()
     return {"ok": True}
+
+
+@app.post("/api/stubs/refract/frost")
+def refract_mark_frost(body: RefractFrostBody, _: SessionTicket = Depends(require_writer)):
+    return get_refract_stub().mark_frost(body.reason)
+
+
+@app.post("/api/stubs/refract/defrost")
+def refract_defrost(_: SessionTicket = Depends(require_writer)):
+    result = get_refract_stub().defrost_and_retest()
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "DEFROST_OFF", "message": result.get("reason", "铲霜复测失败")},
+        )
+    return {"ok": True, "retest": result, "status": get_refract_stub().status()}
 
 
 @app.get("/api/stubs/refract/read")
